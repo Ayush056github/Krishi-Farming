@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useImage } from "../contexts/ImageContext.jsx";
 
 export default function ChatbotWidget() {
     const [isOpen, setIsOpen] = useState(false);
@@ -8,12 +9,98 @@ export default function ChatbotWidget() {
     const [input, setInput] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const listRef = useRef(null);
+    const analyzedImageRef = useRef(null); 
+    const { imageBase64, imageMimeType, shouldOpenChatbot, setShouldOpenChatbot, uploadedImage } = useImage();
+
+ 
+    useEffect(() => {
+        if (!imageBase64) {
+            analyzedImageRef.current = null;
+        }
+    }, [imageBase64]);
 
     useEffect(() => {
         if (listRef.current) {
             listRef.current.scrollTop = listRef.current.scrollHeight;
         }
     }, [messages, isOpen]);
+
+   
+    useEffect(() => {
+        if (shouldOpenChatbot && imageBase64) {
+            setIsOpen(true);
+            setShouldOpenChatbot(false);
+            
+           
+            if (analyzedImageRef.current === imageBase64) {
+                return;
+            }
+            
+            analyzedImageRef.current = imageBase64;
+            
+            
+            const analyzeImage = async () => {
+                setIsLoading(true);
+                try {
+                    const API_KEY = "AIzaSyBMinuB4R49sy5cj-9yY5F53FocjMU2RwM";
+                    const analysisPrompt = `Analyze this agricultural image and identify:
+1. What plants, crops, or vegetation do you see in the image?
+2. If there are multiple plants, list each one clearly.
+3. Are there any visible diseases, pests, or health issues?
+4. What would be helpful information for a farmer about what's shown?
+
+Please provide a clear, concise analysis that will help the user understand what they're looking at.`;
+
+                    const response = await fetch(
+                        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`,
+                        {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                contents: [
+                                    {
+                                        parts: [
+                                            { text: analysisPrompt },
+                                            {
+                                                inline_data: {
+                                                    mime_type: imageMimeType,
+                                                    data: imageBase64,
+                                                },
+                                            },
+                                        ],
+                                    },
+                                ],
+                            }),
+                        }
+                    );
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        const analysis = data?.candidates?.[0]?.content?.parts?.[0]?.text || 
+                            "I've analyzed your image. What would you like to know about it?";
+                        
+                        // Reset messages and add welcome + analysis
+                        setMessages([
+                            { role: "assistant", content: "Hey there🌻 \nI see you've uploaded an image!" },
+                            { role: "assistant", content: analysis },
+                            { role: "assistant", content: "You can ask me specific questions about any plant, disease, or aspect of the image you'd like to know more about!" }
+                        ]);
+                    } else {
+                        throw new Error("Failed to analyze image");
+                    }
+                } catch (err) {
+                    setMessages([
+                        { role: "assistant", content: "Hey there🌻 \nI see you've uploaded an image!" },
+                        { role: "assistant", content: "Feel free to ask me any questions about what's in the image!" },
+                    ]);
+                } finally {
+                    setIsLoading(false);
+                }
+            };
+
+            analyzeImage();
+        }
+    }, [shouldOpenChatbot, imageBase64, imageMimeType, setShouldOpenChatbot]);
 
     function handleKeyDown(e) {
         if (e.key === "Enter" && !e.shiftKey) {
@@ -34,6 +121,8 @@ export default function ChatbotWidget() {
         try {
             const farmingKeywords = [
                 "farm",
+                "weather",
+                "Season Crops Growth",
                 "crop",
                 "soil",
                 "agriculture",
@@ -52,7 +141,8 @@ export default function ChatbotWidget() {
                 text.toLowerCase().includes(word)
             );
 
-            if (!isFarmingRelated) {
+        
+            if (!isFarmingRelated && !imageBase64) {
                 setMessages((prev) => [
                     ...prev,
                     {
@@ -62,20 +152,39 @@ export default function ChatbotWidget() {
                     },
                 ]);
             } else {
-                const API_KEY = "AIzaSyBMinuB4R49sy5cj-9yY5F53FocjMU2RwM";
+                const API_KEY = " " ;
+                
+         
+                let promptText = text;
+                if (imageBase64) {
+                    promptText = `The user has uploaded an image and is asking: "${text}". Please analyze the image and answer their question based on what you see in the image. If the question is about specific plants, items, diseases, or conditions visible in the image, provide detailed information about them.`;
+                }
+
+                const requestBody = {
+                    contents: [
+                        {
+                            parts: [
+                                { text: promptText }
+                            ],
+                        },
+                    ],
+                };
+
+                if (imageBase64 && imageMimeType) {
+                    requestBody.contents[0].parts.push({
+                        inline_data: {
+                            mime_type: imageMimeType,
+                            data: imageBase64,
+                        },
+                    });
+                }
+
                 const response = await fetch(
                     `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`,
                     {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                            contents: [
-                                {
-                                    role: "user",
-                                    parts: [{ text: text }],
-                                },
-                            ],
-                        }),
+                        body: JSON.stringify(requestBody),
                     }
                 );
 
@@ -83,7 +192,7 @@ export default function ChatbotWidget() {
                 const data = await response.json();
                 const botText =
                     data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-                    "I couldn’t generate a reply. Please try again.";
+                    "I couldn't generate a reply. Please try again.";
                 setMessages((prev) => [
                     ...prev,
                     { role: "assistant", content: botText },

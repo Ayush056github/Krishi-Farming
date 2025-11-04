@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { useImage } from "../contexts/ImageContext.jsx";
 
 export default function SmartEngine() {
   const [imageFile, setImageFile] = useState(null);
@@ -8,6 +9,7 @@ export default function SmartEngine() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const fileInputRef = useRef(null);
+  const { setImage, clearImage } = useImage();
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
@@ -18,7 +20,14 @@ export default function SmartEngine() {
       setFaqs([]);
 
       const reader = new FileReader();
-      reader.onloadend = () => setImagePreview(reader.result);
+      reader.onloadend = () => {
+        const base64Result = reader.result;
+        setImagePreview(base64Result);
+        // Extract base64 data (remove data:image/...;base64, prefix)
+        const base64Data = base64Result.split(",")[1];
+        // Set image in context so chatbot can use it
+        setImage(file, base64Data, file.type);
+      };
       reader.readAsDataURL(file);
     }
   };
@@ -29,6 +38,7 @@ export default function SmartEngine() {
     setDescription(null);
     setFaqs([]);
     setError(null);
+    clearImage(); // Clear image from context
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -82,7 +92,7 @@ export default function SmartEngine() {
 `;
 
           const response = await fetch(
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=AIzaSyBMinuB4R49sy5cj-9yY5F53FocjMU2RwM",
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key= ",
             {
               method: "POST",
               headers: { "Content-Type": "application/json" },

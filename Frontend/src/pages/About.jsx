@@ -1,6 +1,5 @@
 import React from 'react';
 
-// Data for the Fast Analytics section
 const analyticsData = [
     { icon: '🗓️', number: '15+', unit: 'Years', description: 'Deeply rooted in traditional and modern farming.', title: 'Experience' },
     { icon: '🌱', number: '95%', unit: 'Organic', description: 'Committed to practices that enrich the soil and protect the environment.', title: 'Sustainability' },
@@ -8,7 +7,7 @@ const analyticsData = [
     { icon: '🧑‍🌾', number: '500+', unit: 'Farmers', description: 'Fellow farmers mentored and assisted through the platform and local outreach.', title: 'Mentorship' },
 ];
 
-// Data for the Core Philosophy section
+
 const philosophyData = [
     { icon: '🌿', title: 'Sustain the Earth', subtitle: 'Soil Health First', description: 'Focus on natural methods and crop rotation to maintain soil fertility and minimize environmental impact.', },
     { icon: '💡', title: 'Embrace Modern Tech', subtitle: 'Data-Driven Farming', description: 'Utilizing the latest tools—from sensor data to our Smart Engine—to optimize resource use and improve efficiency.', },

@@ -34,7 +34,7 @@ export default function Chatbot() {
         setForm((prev) => ({ ...prev, soilType: type }));
     }
 
-    // Helper to remove symbols/emojis
+    
     function sanitizeText(text) {
         return text.replace(/[^a-zA-Z0-9 .,?'"!()\n-]/g, '');
     }
@@ -49,10 +49,10 @@ export default function Chatbot() {
         setIsLoading(true);
 
         try {
-            const API_KEY = "AIzaSyBMinuB4R49sy5cj-9yY5F53FocjMU2RwM";
+            const API_KEY = " ";
 
             const response = await fetch(
-                `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=AIzaSyBMinuB4R49sy5cj-9yY5F53FocjMU2RwM`,
+                `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key= `,
                 {
                     method: "POST",
                     headers: {
